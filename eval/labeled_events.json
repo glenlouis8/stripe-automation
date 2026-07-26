@@ -1,0 +1,218 @@
+[
+  {
+    "label": "expired_card",
+    "event": {
+      "id": "evt_eval_expired_1",
+      "type": "charge.failed",
+      "data": {
+        "object": {
+          "id": "ch_eval_expired_1",
+          "amount": 4200,
+          "currency": "usd",
+          "status": "failed",
+          "failure_code": "expired_card",
+          "failure_message": "Your card has expired."
+        }
+      }
+    }
+  },
+  {
+    "label": "expired_card",
+    "event": {
+      "id": "evt_eval_expired_2",
+      "type": "invoice.payment_failed",
+      "data": {
+        "object": {
+          "id": "in_eval_expired_2",
+          "amount_due": 1999,
+          "currency": "usd",
+          "last_finalization_error": {
+            "code": "expired_card",
+            "message": "The card has expired."
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "expired_card",
+    "event": {
+      "id": "evt_eval_expired_3",
+      "type": "charge.failed",
+      "data": {
+        "object": {
+          "id": "ch_eval_expired_3",
+          "amount": 5000,
+          "currency": "usd",
+          "status": "failed",
+          "failure_code": "expired_card",
+          "failure_message": "The card has expired."
+        }
+      }
+    }
+  },
+  {
+    "label": "declined",
+    "event": {
+      "id": "evt_eval_declined_1",
+      "type": "charge.failed",
+      "data": {
+        "object": {
+          "id": "ch_eval_declined_1",
+          "amount": 1000,
+          "currency": "usd",
+          "status": "failed",
+          "failure_code": "card_declined",
+          "failure_message": "Your card was declined."
+        }
+      }
+    }
+  },
+  {
+    "label": "declined",
+    "event": {
+      "id": "evt_eval_declined_2",
+      "type": "payment_intent.payment_failed",
+      "data": {
+        "object": {
+          "id": "pi_eval_declined_2",
+          "amount": 2500,
+          "currency": "usd",
+          "status": "requires_payment_method",
+          "last_payment_error": {
+            "code": "insufficient_funds",
+            "message": "Your card has insufficient funds."
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "declined",
+    "event": {
+      "id": "evt_eval_declined_3",
+      "type": "invoice.payment_failed",
+      "data": {
+        "object": {
+          "id": "in_eval_declined_3",
+          "amount_due": 3000,
+          "currency": "usd",
+          "last_finalization_error": {
+            "code": "generic_decline",
+            "message": "Your card was declined."
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "cancellation",
+    "event": {
+      "id": "evt_eval_cancel_1",
+      "type": "customer.subscription.deleted",
+      "data": {
+        "object": {
+          "id": "sub_eval_cancel_1",
+          "status": "canceled",
+          "cancellation_details": {
+            "reason": "cancellation_requested"
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "cancellation",
+    "event": {
+      "id": "evt_eval_cancel_2",
+      "type": "customer.subscription.deleted",
+      "data": {
+        "object": {
+          "id": "sub_eval_cancel_2",
+          "status": "canceled",
+          "cancellation_details": {
+            "reason": "payment_failed"
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "cancellation",
+    "event": {
+      "id": "evt_eval_cancel_3",
+      "type": "customer.subscription.deleted",
+      "data": {
+        "object": {
+          "id": "sub_eval_cancel_3",
+          "status": "canceled",
+          "cancellation_details": {
+            "reason": "cancellation_requested"
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "possible_fraud",
+    "event": {
+      "id": "evt_eval_fraud_1",
+      "type": "charge.failed",
+      "data": {
+        "object": {
+          "id": "ch_eval_fraud_1",
+          "amount": 250000,
+          "currency": "usd",
+          "status": "failed",
+          "failure_code": "fraudulent",
+          "failure_message": "The charge was flagged as fraudulent.",
+          "outcome": {
+            "reason": "highest_risk_level",
+            "risk_level": "highest",
+            "risk_score": 97,
+            "type": "blocked"
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "possible_fraud",
+    "event": {
+      "id": "evt_eval_fraud_2",
+      "type": "charge.dispute.created",
+      "data": {
+        "object": {
+          "id": "dp_eval_fraud_2",
+          "amount": 15000,
+          "currency": "usd",
+          "reason": "fraudulent",
+          "status": "needs_response"
+        }
+      }
+    }
+  },
+  {
+    "label": "possible_fraud",
+    "event": {
+      "id": "evt_eval_fraud_3",
+      "type": "charge.failed",
+      "data": {
+        "object": {
+          "id": "ch_eval_fraud_3",
+          "amount": 500000,
+          "currency": "usd",
+          "status": "failed",
+          "failure_code": "fraudulent",
+          "failure_message": "The charge was flagged as fraudulent.",
+          "outcome": {
+            "reason": "elevated_risk_level",
+            "risk_level": "elevated",
+            "risk_score": 78,
+            "type": "blocked"
+          }
+        }
+      }
+    }
+  }
+]
