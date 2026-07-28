@@ -1,8 +1,16 @@
 # stripe-automation
 
-Payment triage agent for Stripe webhooks. Listens for failed charges, disputes, and cancellations, classifies them with an LLM, drafts a response, opens a HubSpot ticket for high-severity cases, and queues everything for human approval before anything gets sent.
+An automated triage system for payment failures, with a human in the loop before anything goes out.
 
-## Flow
+## What problem this solves
+
+Stripe sends a webhook every time something goes wrong with a payment — a card expired, a bank declined it, a customer cancelled, or a charge got flagged as fraud. All of them arrive as the same kind of raw JSON blob. Normally someone has to read each one, work out what actually happened, and write back to the customer. That's slow and repetitive.
+
+But you can't fully automate it either, because you don't want an LLM emailing paying customers unsupervised. A wrong classification or an off-tone draft is expensive to undo.
+
+So this system automates the judgment and the writing, and stops short of the sending. The agent produces a *proposal*; a person signs off before it becomes an *action*.
+
+## How it works
 
 ```
 Stripe webhook → signature verify → dedupe → classify (LLM) → draft (LLM)
@@ -16,6 +24,26 @@ Stripe webhook → signature verify → dedupe → classify (LLM) → draft (LLM
                                                     │
                                        /approve → mocked send (logged only)
 ```
+
+**1. Stripe calls `/webhook`.** A payment fails somewhere, Stripe POSTs the event.
+
+**2. Verify it's really from Stripe.** Anyone on the internet can POST to a public URL. Stripe signs every request with a shared secret, and `stripe.Webhook.construct_event` checks that signature. Bad signature means a 400 and nothing else happens. This is the security boundary of the whole system.
+
+**3. Check whether this event was already handled.** Stripe retries webhooks after timeouts and network hiccups, so the same event can arrive more than once. Without a dedupe check you'd email a customer three times about one failed card. The event ID is looked up in the Supabase `approval_queue` table — because that's a real database rather than process memory, the check survives restarts and works across multiple server instances.
+
+**4. Filter to relevant event types.** Stripe fires webhooks for dozens of event types. Only five are handled here: failed charges, failed payment intents, failed invoices, cancelled subscriptions, and disputes. Everything else is ignored immediately.
+
+**5. Run the LangGraph agent.** Three steps:
+
+- **classify** — Gemini reads the event and buckets it into `expired_card`, `declined`, `cancellation`, or `possible_fraud`.
+- **draft** — Gemini writes a response, and what it writes depends on the classification. Fraud gets an internal note for the account team; everything else gets a customer-facing email asking them to update their payment method. That branch matters — you never want a cheerful "please update your card!" email going out on a suspected-fraud event.
+- **hubspot** — runs only for `possible_fraud`. Opens a HIGH-priority ticket so a human actually gets paged. If HubSpot is down, the error is caught and recorded rather than failing the whole webhook.
+
+LangGraph is what wires these into a graph with a conditional edge, instead of hand-rolled if-statements.
+
+**6. Write to the approval queue.** Classification, draft, and HubSpot ticket ID (if any) go into Supabase with `status = "pending"`. Nothing has reached the customer at this point.
+
+**7. A human approves or rejects.** `GET /approvals` shows what's waiting; `POST /approve/{event_id}` or `POST /reject/{event_id}` resolves it. Only approval triggers the send — and that send is currently mocked, meaning it logs the draft rather than actually emailing anyone.
 
 ## Setup
 
@@ -76,14 +104,19 @@ uv run python -m app.eval
 - `POST /approve/{event_id}` — mark an entry approved (logs a mocked send).
 - `POST /reject/{event_id}` — mark an entry rejected.
 
-## Architecture
+## Layout
 
-- `app/main.py` — FastAPI app and webhook/approval endpoints.
+- `app/main.py` — FastAPI app, webhook and approval endpoints.
 - `app/agent.py` — LangGraph graph (`classify` → `draft` → conditional `hubspot`) using Gemini 2.5 Flash.
-- `app/db.py` — Supabase client wrapper around the `approval_queue` table; doubles as the idempotency store.
-- `app/eval.py` — accuracy check for the classify node against a labeled event set.
+- `app/db.py` — Supabase wrapper around the `approval_queue` table; doubles as the idempotency store.
+- `app/eval.py` — accuracy check for the classify node against a hand-labeled event set. This is how you catch the classifier silently regressing after a prompt change.
+- `eval/labeled_events.json` — the labeled events the eval runs against.
 - `payment_triage_agent_starter.md` — original design spec for the full build.
 
 ## Status
 
-Real send on `/approve` is not wired up — it's a mocked/logged action for now. Eval only covers classification, not drafting or HubSpot ticket creation.
+Working end to end, with these gaps:
+
+- `/approve` doesn't actually send anything — it logs the draft.
+- The eval covers classification only, not draft quality or the HubSpot branch.
+- No tests for malformed or out-of-order payloads.
